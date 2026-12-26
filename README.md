@@ -23,6 +23,9 @@ npm run dev
 
 ## 从哪里开始
 
+- [黄金历史回溯](https://fosu-jacket-peng.github.io/Economic-Lab/#/gold) 将世界银行 Pink Sheet 月均金价与美联储 H.15、H.10 月度数据对齐。选取事件、切换利率与汇率指标，比较事件前后变化和不同历史区间的相关系数。可下载所选区间 CSV。
+- [财报解读](https://fosu-jacket-peng.github.io/Economic-Lab/#/reports) 包含英伟达、AMD、台积电、阿斯麦、美光、微软与苹果的年度报告选读。点击财务项目查看定义和计算方法，文中提供合并报表口径及原始披露链接。
+
 - 在工作台打开 GDP 讲解，沿图谱走到 CPI、PPI、政策利率或债券。把自己的问题保存在工作台。
 - 在交互实验里改 EPS 和倍数、债券期限和收益率、或通胀与名义增速。每个实验展示初始判断、计算过程和适用条件。
 - 在历史案例中先用 2008 年 9 月可获得的信息提交政策判断，再查看时间线、数据和争议。
@@ -42,6 +45,9 @@ npm run test:browser
 也可将环境变量 PLAYWRIGHT_CHANNEL 设为 msedge，使用桌面已安装的 Microsoft Edge 运行浏览器测试。生产文件在 dist/，应通过 HTTP 服务访问。部署后首次迁移本地数据可使用 JSON 备份。
 
 ## 内容、数据与扩展
+
+- 黄金数据为 2026 年 12 月提取的月度快照，范围 1971-01 至 2026-11。更新时按月份连接世界银行 Monthly Prices 的 Gold 列与美联储 RIFLGFCY10_XII_N.M、RIFLGFCY10_N.M、RIFSPFF_N.M 和 JRXWTFB_N.M，依次对应 gold、real、nominal、funds 和 dollar。缺失值保留为 null，月份连续升序写入 src/content/goldMonthly.json。通胀补偿和变化率在浏览器端计算。事件日期、来源和口径见 src/content/gold.ts。
+- 财报原值与解读保存在 src/content/reports.ts，字段定义见 src/content/reportGuide.ts。每家公司使用同一份年度披露中的两年对比列，金额保留原币种。更新时同步核验财年截止日、比较数据重列和设备采购范围。简化自由现金流和杜邦分解由 src/domain/reports.ts 计算。
 
 - 知识和历史材料位于 src/content，实验纯函数位于 src/domain/models.ts。真实观测有原始来源、时期、单位和统计口径。实验曲线明确标注为模拟。
 - 浏览器个人数据只存入本地 IndexedDB，跨标签同步。备份包含观点初版和后续版本，以及主题、讲解/实验进度、收藏、笔记、待解决问题和推演答案。

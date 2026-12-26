@@ -88,6 +88,8 @@ export function Dashboard({state,update}:WorkspaceProps) {
           <div className="side-title"><Bookmark size={17}/><h2>我的收藏</h2></div>
           {state.favorites.length?state.favorites.map(path=><a className="side-row" href={'#'+path} key={path}><strong>{titleFor(path)}</strong><ArrowUpRight size={14}/></a>):<p className="side-empty">在讲解、实验和历史案例中收藏想重读的内容。</p>}
         </section>
+        <a className="case-preview panel" href="#/gold"><span className="item-icon tone-2"><TrendingUp size={19}/></span><div><small>历史回溯</small><strong>黄金与宏观事件</strong></div><ArrowUpRight size={16}/></a>
+        <a className="case-preview panel" href="#/reports"><span className="item-icon tone-1"><BookOpen size={19}/></span><div><small>财报解读</small><strong>读懂科技企业的三张表</strong></div><ArrowUpRight size={16}/></a>
         <a className="case-preview panel" href="#/history/2008"><span className="item-icon tone-2"><History size={19}/></span><div><small>历史推演</small><strong>2008 年全球金融危机</strong></div><ArrowUpRight size={16}/></a>
       </div>
     </div>

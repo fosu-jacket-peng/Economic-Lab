@@ -2,6 +2,9 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { ArrowRight, BookOpen, Boxes, ChevronRight, DatabaseBackup, FlaskConical, GitBranch, History, LayoutGrid, Menu, Moon, NotebookPen, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from 'lucide-react';
 import { concepts, conceptById } from '../content/graph';
 import { lessons, lessonById } from '../content/lessons';
+import { ChartSpline, FileSpreadsheet } from 'lucide-react';
+import { events } from '../content/gold';
+import { reports, reportFor } from '../content/reports';
 import { experiments } from '../content/experiments';
 import { changeState, emptyState, loadState, type LabState } from '../domain/storage';
 import { Dashboard } from './Dashboard';
@@ -12,6 +15,8 @@ const ExperimentsPage = lazy(()=>import('./ExperimentsPage'));
 const HistoryPage = lazy(()=>import('./HistoryPage'));
 const JournalPage = lazy(()=>import('./JournalPage'));
 const BackupPage = lazy(()=>import('./BackupPage'));
+const GoldPage = lazy(()=>import('./GoldPage'));
+const ReportsPage = lazy(()=>import('./ReportsPage'));
 
 export const navigation = [
   {link:'/',label:'学习工作台',icon:LayoutGrid},
@@ -19,6 +24,8 @@ export const navigation = [
   {link:'/lessons',label:'知识讲解',icon:BookOpen},
   {link:'/experiments',label:'交互实验室',icon:FlaskConical},
   {link:'/history',label:'历史时光机',icon:History},
+  {link:'/gold',label:'黄金历史回溯',icon:ChartSpline},
+  {link:'/reports',label:'财报解读',icon:FileSpreadsheet},
   {link:'/journal',label:'认知记录',icon:NotebookPen},
   {link:'/backup',label:'数据与备份',icon:DatabaseBackup},
 ];
@@ -34,6 +41,8 @@ export function titleFor(route:string) {
   if (section==='lessons'&&id) return lessonById[id]?.title ?? '知识讲解';
   if (section==='experiments'&&id) return experiments.find(item=>item.id===id)?.title ?? '交互实验室';
   if (section==='history'&&id) return '2008 年全球金融危机';
+  if (section==='gold'&&id) return '黄金 · '+(events.find(item=>item.date.startsWith(id))?.title??'历史回溯');
+  if (section==='reports'&&id) return (reportFor(id)?.name??id)+' · 财报解读';
   return navigation.find(item=>item.link===route)?.label ?? '学习工作台';
 }
 function readRoute() {
@@ -41,6 +50,8 @@ function readRoute() {
   return path.startsWith('/')?path:'/';
 }
 const searchable = [
+  ...reports.map(r=>({name:r.name+' · '+r.title,sub:'财报解读',path:'/reports/'+r.ticker,terms:r.ticker+' '+r.sector+' 财报'})),
+  ...events.map(item=>({name:item.title,sub:'黄金回溯',path:'/gold/'+item.date.slice(0,7),terms:item.date+' 黄金 '+item.fact})),
   ...navigation.slice(1).map(item=>({name:item.label,sub:'导航',path:item.link,terms:item.label})),
   ...concepts.map(node=>({name:node.name,sub:'知识节点',path:'/graph/'+node.id,terms:node.symbol+' '+node.intro})),
   ...lessons.map(lesson=>({name:lesson.title,sub:'深度讲解',path:'/lessons/'+lesson.id,terms:lesson.id+' '+lesson.hook})),
@@ -61,7 +72,13 @@ export function App() {
   const channel=useRef<BroadcastChannel|null>(null);
   const [,section,id] = route.split('/');
   const active=navigation.find(item=>item.link===(section?'/'+section:'/'));
-  const studyRoute=!!id&&((section==='graph'&&!!conceptById[id])||(section==='lessons'&&!!lessonById[id])||(section==='experiments'&&experiments.some(item=>item.id===id))||(section==='history'&&id==='2008'));
+  const studyRoute=section==='gold'||!!id&&(
+    (section==='reports'&&!!reportFor(id))||
+    (section==='graph'&&!!conceptById[id])||
+    (section==='lessons'&&!!lessonById[id])||
+    (section==='experiments'&&experiments.some(item=>item.id===id))||
+    (section==='history'&&id==='2008')
+  );
 
   useEffect(()=>{
     const refresh=()=>void loadState().then(setState).catch(()=>{setNotice('无法读取本地数据。');setStorageError(true);});
@@ -93,6 +110,8 @@ export function App() {
   const props={state,update,route,id};
   let page:ReactNode;
   switch(section){
+    case 'gold':page=<GoldPage {...props}/>;break;
+    case 'reports':page=<ReportsPage {...props}/>;break;
     case 'graph':page=<GraphPage {...props}/>;break;
     case 'lessons':page=<LessonPage {...props}/>;break;
     case 'experiments':page=<ExperimentsPage {...props}/>;break;
@@ -112,8 +131,8 @@ export function App() {
     <aside className={'sidebar '+(mobile?'open':'')}>
       <a className="brand" href="#/" aria-label="Economic Lab 首页"><div className="brand-mark"><Boxes size={22} strokeWidth={1.8}/></div><div className="brand-text"><strong>Economic Lab</strong><span>个人经济认知实验室</span></div></a>
       <div className="nav-block"><div className="nav-label">学习空间</div>
-      <nav aria-label="主导航">{navigation.slice(0,6).map(item=><a key={item.link} href={'#'+item.link} title={item.label} aria-current={active===item?'page':undefined} className={active===item?'active':''}><item.icon size={18}/><span>{item.label}</span></a>)}</nav></div>
-      <div className="nav-block system-nav"><div className="nav-label">工作区</div><nav aria-label="工作区导航">{navigation.slice(6).map(item=><a key={item.link} href={'#'+item.link} title={item.label} aria-current={active===item?'page':undefined} className={active===item?'active':''}><item.icon size={18}/><span>{item.label}</span></a>)}</nav></div>
+      <nav aria-label="主导航">{navigation.slice(0,-1).map(item=><a key={item.link} href={'#'+item.link} title={item.label} aria-current={active===item?'page':undefined} className={active===item?'active':''}><item.icon size={18}/><span>{item.label}</span></a>)}</nav></div>
+      <div className="nav-block system-nav"><div className="nav-label">工作区</div><nav aria-label="工作区导航">{navigation.slice(-1).map(item=><a key={item.link} href={'#'+item.link} title={item.label} aria-current={active===item?'page':undefined} className={active===item?'active':''}><item.icon size={18}/><span>{item.label}</span></a>)}</nav></div>
       <div className="sidebar-foot"><div className="local-status"><span className="status-dot"/><div><strong>{storageError?'存储异常':'本地工作区'}</strong><small>{ready&&!storageError?'个人数据保存在此浏览器':'请检查数据与备份'}</small></div></div>
       <button className="icon-btn desktop-toggle" onClick={()=>setCollapsed(value=>!value)} title={collapsed?'展开侧栏':'折叠侧栏'} aria-label={collapsed?'展开侧栏':'折叠侧栏'}>{collapsed?<PanelLeftOpen size={17}/>:<PanelLeftClose size={17}/>}</button></div>
     </aside>

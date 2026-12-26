@@ -13,7 +13,7 @@ export default function HistoryPage(props:WorkspaceProps){
   const [draft,setDraft]=useState('');
   const saved=state.attempts[route];
   if(id!=='2008')return <><PageTitle tag="历史时光机" title="经济历史案例" description="回到决策现场，使用当时的信息推演，再与史实和不同解释对照。"/>
-    <div className="panel catalog"><a className="catalog-row" href="#/history/2008"><span className="item-icon tone-2"><History size={23}/></span><div><small>2007–2009 · 信贷、流动性与资产负债表</small><h2>2008 年全球金融危机</h2><p>抵押贷款损失如何从美国住房市场扩散到全球融资系统？</p></div><ArrowRight size={18}/></a></div></>;
+    <div className="panel catalog"><a className="catalog-row" href="#/gold"><span className="item-icon tone-2"><History size={23}/></span><div><small>1971–2026 · 黄金月度价格与政策事件</small><h2>黄金与宏观事件</h2><p>对照实际利率、美元和通胀补偿，检验不同时期的解释。</p></div><ArrowRight size={18}/></a><a className="catalog-row" href="#/history/2008"><span className="item-icon tone-2"><History size={23}/></span><div><small>2007–2009 · 信贷、流动性与资产负债表</small><h2>2008 年全球金融危机</h2><p>抵押贷款损失如何从美国住房市场扩散到全球融资系统？</p></div><ArrowRight size={18}/></a></div></>;
   return <>
     <a className="back-link" href="#/history">← 历史案例</a>
     <PageTitle tag="历史推演 · 美国金融体系" title="2008 年全球金融危机" description="从抵押贷款损失出发，追踪危机怎样穿过资产负债表、短期融资市场与实体经济。" actions={<BookmarkButton active={state.favorites.includes(route)} onToggle={()=>void update(bookmark(route))}/>}/>

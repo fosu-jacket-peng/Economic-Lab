@@ -34,7 +34,7 @@ export function Modal({title,onClose,children,wide=false}:{title:string;onClose:
   </dialog>;
 }
 
-export function Chart({option,label,minimal=false}:{option:EChartsCoreOption;label:string;minimal?:boolean}) {
+export function Chart({option,label,minimal=false,onPoint}:{option:EChartsCoreOption;label:string;minimal?:boolean;onPoint?:(index:number)=>void}) {
   const container = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLDivElement>(null);
   const chart = useRef<ReturnType<typeof init>|null>(null);
@@ -45,6 +45,13 @@ export function Chart({option,label,minimal=false}:{option:EChartsCoreOption;lab
     observer.observe(canvas.current!);
     return ()=>{observer.disconnect();instance.dispose();chart.current=null;};
   },[]);
+  useEffect(()=>{
+    const instance=chart.current;
+    if(!instance || !onPoint)return;
+    const select=(event:{dataIndex:number})=>onPoint(event.dataIndex);
+    instance.on('click','series.scatter',select);
+    return ()=>{if(!instance.isDisposed()) instance.off('click',select);};
+  },[onPoint]);
   useEffect(()=>{
     const previous = chart.current?.getOption() as {dataZoom?:{start:number;end:number}[]}|undefined;
     const next = Array.isArray(option.dataZoom) ? {...option,dataZoom:option.dataZoom.map((item,index)=>index===0&&previous?.dataZoom?.[0]?{...item,start:previous.dataZoom[0].start,end:previous.dataZoom[0].end}:item)} : option;
