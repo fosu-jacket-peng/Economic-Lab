@@ -1,0 +1,117 @@
+import { test, expect } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
+
+test('dashboard, search, lesson, graph and saved notes',async ({page})=>{
+  const errors:string[]=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.goto('/');
+  await expect(page.getByRole('heading',{name:'学习工作台'})).toBeVisible();
+  await page.getByRole('button',{name:/搜索知识/}).click();
+  await page.getByPlaceholder(/输入 GDP/).fill('GDP');
+  await page.getByRole('button',{name:/GDP 如何衡量经济产出/}).click();
+  await expect(page.locator('.katex')).toBeVisible();
+  await page.getByRole('button',{name:'收藏',exact:true}).click();
+  await page.getByRole('textbox',{name:'我的笔记'}).fill('实际增长与价格需要区分');
+  await page.getByRole('button',{name:'保存笔记'}).click();
+  await expect(page.getByRole('status')).toHaveText('已保存');
+  await page.getByRole('button',{name:'标记为已学习'}).click();
+  await expect(page.getByRole('button',{name:'已完成讲解'})).toBeDisabled();
+  await page.reload();
+  await expect(page.getByRole('textbox',{name:'我的笔记'})).toHaveValue('实际增长与价格需要区分');
+  await page.getByRole('link',{name:'知识图谱',exact:true}).click();
+  await expect(page.locator('.react-flow__node')).toHaveCount(28);
+  await page.getByRole('textbox',{name:'搜索节点或符号'}).fill('CPI');
+  await page.getByRole('button',{name:'消费者价格指数',exact:true}).click();
+  await expect(page.locator('.inspector')).toContainText('消费者价格指数 CPI');
+  await page.getByRole('button',{name:'仅看邻接'}).click();
+  await expect(page.locator('.react-flow__node')).not.toHaveCount(28);
+  await page.getByRole('button',{name:'展开一层'}).click();
+  await page.getByRole('button',{name:/上游.*生产者价格指数/}).click();
+  await expect(page.locator('.inspector')).toContainText('成本被转嫁');
+  expect(errors).toEqual([]);
+});
+
+test('all three experiments recompute model totals from keyboard sliders',async ({page})=>{
+  await page.goto('/#/experiments/pe');
+  await page.getByRole('textbox',{name:'我的初始判断'}).fill('盈利增幅不足以抵消倍数下降。');
+  await page.getByRole('button',{name:'保存判断并开始实验'}).click();
+  await expect(page.locator('.chart-stat strong')).toHaveText('90 元');
+  await page.getByRole('slider',{name:'每股收益（EPS）'}).press('ArrowRight');
+  await expect(page.locator('.chart-stat strong')).toHaveText('91.5 元');
+  await page.getByRole('button',{name:'重置参数'}).click();
+  await expect(page.locator('.chart-stat strong')).toHaveText('90 元');
+  await page.goto('/#/experiments/bond');
+  await page.getByRole('button',{name:'直接开始'}).click();
+  await expect(page.locator('.chart-stat strong')).toHaveText('922.78 元');
+  await page.getByRole('slider',{name:'市场到期收益率'}).press('Home');
+  await expect(page.locator('.chart-stat strong')).toHaveText('1,400 元');
+  await page.goto('/#/experiments/inflation');
+  await page.getByRole('button',{name:'直接开始'}).click();
+  await expect(page.locator('.chart-stat small')).toContainText('较初始购买力 -');
+  await page.getByRole('slider',{name:'观察年数'}).press('Home');
+  await expect(page.locator('.chart-stat strong')).toHaveText('9,902.91 元');
+});
+
+test('historical case gates outcomes until a forecast is persisted',async ({page})=>{
+  await page.goto('/#/history/2008');
+  await expect(page.getByText('实际发生了什么')).toHaveCount(0);
+  await expect(page.getByText('6.1%',{exact:true})).toBeVisible();
+  await page.getByRole('radio').first().check();
+  await page.getByLabel('判断依据与观察指标').fill('关注商业票据融资和失业率。');
+  await page.getByRole('button',{name:'保存判断并揭晓史实'}).click();
+  await expect(page.getByRole('heading',{name:'实际发生了什么'})).toBeVisible();
+  await page.reload();
+  await expect(page.getByText('已保存当时判断')).toBeVisible();
+});
+
+test('journal retains version history, filters records, and survives a JSON restore',async ({page,browser})=>{
+  await page.goto('/#/journal/new');
+  await page.getByLabel('我的观点').fill('美国实际 GDP 下期增长');
+  await page.getByLabel('判断依据').fill('观察消费和库存。');
+  await page.getByRole('slider',{name:'主观置信度'}).press('End');
+  await page.getByRole('button',{name:'保存观点'}).click();
+  await expect(page.getByRole('heading',{name:'美国实际 GDP 下期增长'})).toBeVisible();
+  await page.getByRole('link',{name:'编辑与复盘'}).click();
+  await page.getByLabel('判断结果').selectOption('correct');
+  await page.getByLabel('最终实际结果').fill('公布的实际 GDP 增长 1%。');
+  await page.getByRole('slider',{name:'主观置信度'}).press('Home');
+  await page.getByRole('button',{name:'保存新版本'}).click();
+  await expect(page.getByText('版本 1',{exact:false})).toBeVisible();
+  await expect(page.getByText(/首版置信度 100%/)).toBeVisible();
+  await page.getByRole('link',{name:'全部认知记录'}).click();
+  await expect(page.getByText('已证实 1 / 1 条可判定观点')).toBeVisible();
+  await page.getByLabel('领域',{exact:true}).selectOption('经济历史');
+  await expect(page.getByText('未找到符合筛选条件的观点。')).toBeVisible();
+  await page.getByRole('link',{name:'数据与备份'}).click();
+  const downloadPromise=page.waitForEvent('download');
+  await page.getByRole('button',{name:'导出 JSON'}).click();
+  const downloaded=await downloadPromise;
+  const file=await downloaded.path();
+  const contents=JSON.parse(await readFile(file,'utf8'));
+  expect(contents.state.entries[0].versions).toHaveLength(2);
+  const fresh=await browser.newContext();
+  const restored=await fresh.newPage();
+  await restored.goto('/#/backup');
+  await restored.getByLabel('选择工作区备份').setInputFiles({name:'bad.json',mimeType:'application/json',buffer:Buffer.from('["bad"]')});
+  await expect(restored.getByRole('alert')).toContainText('备份结构或版本无效');
+  await restored.getByLabel('选择工作区备份').setInputFiles(file);
+  await restored.getByRole('button',{name:'确认恢复'}).click();
+  await expect(restored.getByRole('status')).toHaveText('已恢复工作区。');
+  await restored.reload();
+  await restored.getByRole('link',{name:'认知记录'}).click();
+  await expect(restored.getByRole('heading',{name:'美国实际 GDP 下期增长'})).toBeVisible();
+  await fresh.close();
+});
+
+test('phone navigation, dark theme persistence and horizontal fit',async ({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/');
+  await page.getByRole('button',{name:'切换深色模式'}).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  await page.getByRole('button',{name:'打开导航'}).click();
+  await page.getByRole('link',{name:'认知记录'}).click();
+  await expect(page.getByRole('heading',{name:'个人认知记录'})).toBeVisible();
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-theme','dark');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

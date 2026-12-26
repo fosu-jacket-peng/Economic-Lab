@@ -1,0 +1,28 @@
+export type Parameter = { key:string; label:string; initial:number; min:number; max:number; step:number; unit:string };
+export const experiments = [
+  {id:'pe',title:'股价、盈利与市盈率',category:'资产定价',model:'代数恒等式',duration:'约 8 分钟',
+    question:'如果公司盈利增长 20%，市盈率同时从 20 倍降到 15 倍，股价会怎样？',
+    intro:'通过调整每股收益和估值倍数，把股价变化拆到两个来源。',
+    formula:'P = EPS \\times m,\\quad \\frac{P}{P_0} = \\frac{EPS}{EPS_0}\\frac{m}{m_0}',
+    derivation:'先将 EPS 乘以估值倍数得到单股价格，再与固定的 100 元基准比较。价格的相对变化同时包含盈利、倍数及两者的交叉项。',
+    limits:'仅在正 EPS 区间讨论倍数。图中各条曲线对其他变量作显式设定；市场倍数由增长、折现率、风险和情绪等决定。',
+    further:'思考何种现金流和风险变化会同时提高当期 EPS 并降低市场愿意支付的倍数。',
+    params:[{key:'eps',label:'每股收益（EPS）',initial:6,min:.5,max:15,step:.1,unit:'元'},{key:'multiple',label:'市盈率（P/E）',initial:15,min:5,max:50,step:1,unit:'倍'}]},
+  {id:'bond',title:'债券价格与市场利率',category:'固定收益',model:'无期权贴现模型',duration:'约 10 分钟',
+    question:'当市场收益率上升一个百分点，3 年期和 10 年期固定利率债券哪一个跌得更明显？',
+    intro:'改变到期收益率、票息和期限，观察现金流重新折现后的价格。',
+    formula:'P = \\sum_{t=1}^{n}\\frac{Fc}{(1+y)^t}+\\frac{F}{(1+y)^n}',
+    derivation:'将每张息票和最后一期本金折现后相加。在每个未来时点都收到正现金流的前提下，折现率上涨使所有现金流的现值降低。',
+    limits:'估值日处于付息日，面值 1,000 元；固定票息按年支付，同一收益率用于全部现金流。假设按约支付、无交易费用和赎回条款。',
+    further:'相同期限下，将票息调到 0% 会怎样改变价格曲线？政策利率和个券收益率何时背离？',
+    params:[{key:'rate',label:'市场到期收益率',initial:5,min:0,max:15,step:.1,unit:'%'},{key:'coupon',label:'年票息率',initial:4,min:0,max:12,step:.1,unit:'%'},{key:'years',label:'距离到期',initial:10,min:1,max:30,step:1,unit:'年'}]},
+  {id:'inflation',title:'通胀与实际购买力',category:'宏观经济',model:'指数换算与恒定增长情景',duration:'约 6 分钟',
+    question:'如果每年名义收入涨 2%，消费价格涨 3%，十年后同一份收入能买多少东西？',
+    intro:'改变通胀、名义增速和观察年数，比较账面金额与基期购买力。',
+    formula:'W_{\\mathrm{real},t}=W_0\\left(\\frac{1+g}{1+\\pi}\\right)^t',
+    derivation:'名义金额以年增长率 g 复合增长，价格指数以年通胀率 π 复合增长。用前者除以后者的指数比，就得到按第 0 年价格计量的金额。',
+    limits:'每年增长率恒定，基期为第 0 年。仅演示统一价格篮子的复合效果。个人支出和各年通胀一般不同，正式分析应采用实际指数序列。',
+    further:'若每年涨价幅度不同，应该直接平均通胀率，还是连乘各年价格因子？',
+    params:[{key:'inflation',label:'年通货膨胀率',initial:3,min:-5,max:20,step:.1,unit:'%'},{key:'growth',label:'名义金额年增长率',initial:2,min:-5,max:20,step:.1,unit:'%'},{key:'years',label:'观察年数',initial:10,min:1,max:35,step:1,unit:'年'},{key:'amount',label:'初始金额',initial:10000,min:1000,max:50000,step:500,unit:'元'}]},
+] satisfies {id:string;title:string;category:string;model:string;duration:string;question:string;intro:string;formula:string;derivation:string;limits:string;further:string;params:Parameter[]}[];
+export type Experiment = typeof experiments[number];
