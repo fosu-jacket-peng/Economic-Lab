@@ -160,6 +160,7 @@ export default function GoldPage(props:WorkspaceProps) {
       </section>
       <aside className="panel inspector"><div className="eyebrow">{event.title}</div><Notes key={path} state={state} update={update} route={path}/></aside>
     </div>
+    <div className="panel notebook-strip"><strong>分析金价前先读</strong><div><a className="text-link" href="#/library/micro-03">机会成本</a><a className="text-link" href="#/library/finance-05">美债收益率</a><a className="text-link" href="#/library/finance-03">汇率</a></div></div>
     <section className="panel factor-panel">
       <h2>对比历次事件</h2><p className="study-caption">从事件月到下列各月的金价变动。对照列为{selected.name}后 6 个月的变化。事件窗口可能重叠。</p>
       <div className="table-scroll"><table><thead><tr><th>事件</th><th>后 1 月</th><th>后 3 月</th><th>后 6 月</th><th>后 12 月</th><th>对照 · 6 月</th></tr></thead><tbody>

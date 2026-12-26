@@ -20,7 +20,19 @@ export type Entry = z.infer<typeof record>;
 const point = z.object({route:z.string().startsWith('/'), at:timestamp});
 const question = z.object({id:identity, text:z.string().min(1), done:z.boolean(), route:z.string().startsWith('/')});
 const attempt = z.object({text, revealed:z.boolean()});
+export const archiveTitles = {
+  ledger:'做题台账',guide:'做题本说明', 'accounting-05':'会-05 · 恒等式的经济含义',
+  'accounting-06':'会-06 · 流动与非流动','accounting-07':'会-07 · 货币资金与受限资金',
+  accounting:'会计与财报分析',index:'索引',macro:'宏观经济学',micro:'微观经济学',finance:'金融学基础',market:'市场实务',
+};
+const archiveSchema=z.object({
+  format:z.literal('economic-lab-notes-v1'),
+  files:z.record(z.enum(Object.keys(archiveTitles) as (keyof typeof archiveTitles)[]),z.string().min(1).max(500_000).refine(v=>v.trim().length>0)),
+  mastered:z.array(z.enum(['accounting-05','accounting-06','accounting-07'])).max(3),
+});
+export type Archive=z.infer<typeof archiveSchema>;
 const stateSchema = z.object({
+  archive:archiveSchema.optional(),
   entries:z.array(record).refine(records=>new Set(records.map(r=>r.id)).size===records.length),
   journal:z.record(z.string(),text), favorites:z.array(text), completed:z.array(text),
   recent:z.array(point), resume:point.nullable(), questions:z.array(question),
@@ -60,6 +72,13 @@ export async function changeState(update:(state:LabState)=>LabState) {
 
 export function exportBackup(state:LabState) {
   return JSON.stringify({format:'economic-lab',version:1,exportedAt:new Date().toISOString(),state},null,2);
+}
+export function parseArchive(input:string):Archive{
+  try {return archiveSchema.parse(JSON.parse(input));}
+  catch {throw new Error('档案格式不符，请选择“金融笔记-个人学习档案.json”。当前数据已保留。');}
+}
+export function mergeArchive(state:LabState,archive:Archive):LabState{
+  return {...state,archive,completed:[...new Set([...state.completed,...archive.mastered.map(id=>'/library/'+id)])]};
 }
 export function parseBackup(text:string) {
   let input:unknown;

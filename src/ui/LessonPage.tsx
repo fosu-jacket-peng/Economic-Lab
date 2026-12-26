@@ -4,6 +4,7 @@ import { lessons, lessonById } from '../content/lessons';
 import { bookmark, complete, type WorkspaceProps } from './App';
 import { BookmarkButton, Formula, PageTitle, Sources } from './common';
 import { Notes } from './Notes';
+import { readings } from '../content/library';
 
 export default function LessonPage(props:WorkspaceProps){
   const {id,state,route,update}=props;
@@ -25,6 +26,7 @@ export default function LessonPage(props:WorkspaceProps){
       <aside className="panel inspector reading-aside">
         <div className="side-title"><GitBranch size={17}/><h2>关联知识</h2></div>
         {[lesson.id,...lesson.prerequisites].map(key=><a key={key} className="side-row" href={'#/graph/'+key}><strong>{conceptById[key].name}</strong><ArrowRight size={14}/></a>)}
+        {readings.filter(n=>n.link===route).map(n=><a key={n.code} className="side-row" href={'#/library/'+n.id}>{n.code} · {n.title}<ArrowRight size={14}/></a>)}
         <h3>来源与数据口径</h3><Sources items={lesson.sources}/>
         <Notes key={route} {...props}/>
       </aside>

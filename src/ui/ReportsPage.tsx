@@ -89,6 +89,7 @@ export default function ReportsPage(props:WorkspaceProps){
   const matches=reports.filter(r=>(r.name+r.ticker+r.sector+r.title).toLowerCase().includes(search.trim().toLowerCase()));
   return <div className="research">
     <PageTitle tag="财报解读专栏" title="读懂公司财报" description="从一个经营问题出发，连接利润表、资产负债表和现金流量表。每篇对照两个财年，附原始披露和逐项解释。"/>
+    <a className="back-link" href="#/library/accounting">会计学习路线 · 46 讲提纲与三组案例练习 →</a>
     <div className="panel report-directory">
       <div className="study-tools"><h2>年度财报</h2><label className="search-box"><Search size={16}/><input type="search" aria-label="搜索财报" value={search} onChange={e=>setSearch(e.target.value)} placeholder="公司、代码或问题"/></label></div>
       {matches.map(r=><a key={r.ticker} href={'#/reports/'+r.ticker} className="report-listing">

@@ -21,6 +21,7 @@ export default function BackupPage({state,update}:WorkspaceProps){
     <PageTitle tag="工作区管理" title="数据与备份" description="观点版本、学习进度、笔记和收藏保存在此浏览器的 IndexedDB 中。"/>
     <div className="backup-layout">
       <section className="panel reading"><div className="side-title"><DatabaseBackup size={19}/><h2>完整备份</h2></div><p>导出 JSON 文件，用于迁移浏览器或恢复个人工作区。备份含 {state.entries.length} 条观点、{noteCount} 篇笔记和 {state.favorites.length} 条收藏。</p>
+        {state.archive&&<p>完整备份含个人学习档案和原始作答，请妥善保管。</p>}
         <button className="btn primary" onClick={()=>{download('economic-lab-'+localDate()+'.json',exportBackup(state),'application/json;charset=utf-8');setError(false);setMessage('已生成完整备份。');}}><Download size={17}/> 导出 JSON</button>
       </section>
       <section className="panel reading"><div className="side-title"><Upload size={19}/><h2>从 JSON 恢复</h2></div><p>选择实验室导出的备份，检查内容后确认替换本地工作区。</p>

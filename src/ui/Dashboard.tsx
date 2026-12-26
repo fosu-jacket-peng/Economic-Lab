@@ -44,6 +44,10 @@ export function Dashboard({state,update}:WorkspaceProps) {
             <Chart option={heroChart} label="模拟购买力曲线，固定名义金额，年通胀率 5% 时十年后购买力约 61.4" minimal/>
           </a>
         </section>
+        <section className="panel notebook-strip">
+          <a href="#/library"><BookOpen size={17}/>金融笔记 <small>{state.completed.filter(path=>path.startsWith('/library/')&&!path.includes('accounting')).length} / 27</small></a>
+          <div><a className="text-link" href="#/library/terms">日报术语</a><a className="text-link" href="#/library/accounting">会计做题本 <ArrowRight size={14}/></a></div>
+        </section>
         <section className="dashboard-section">
           <SectionTitle title="推荐实验" detail={<a className="text-link" href="#/experiments">所有实验 <ArrowRight size={15}/></a>}/>
           <div className="experiment-list panel">{experiments.map((item,index)=>{

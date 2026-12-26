@@ -2,7 +2,8 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNod
 import { ArrowRight, BookOpen, Boxes, ChevronRight, DatabaseBackup, FlaskConical, GitBranch, History, LayoutGrid, Menu, Moon, NotebookPen, PanelLeftClose, PanelLeftOpen, Search, Sun, X } from 'lucide-react';
 import { concepts, conceptById } from '../content/graph';
 import { lessons, lessonById } from '../content/lessons';
-import { ChartSpline, FileSpreadsheet } from 'lucide-react';
+import { ChartSpline, FileSpreadsheet, Library } from 'lucide-react';
+import { byId, libraryTitle, libraryIndex } from '../content/library';
 import { events } from '../content/gold';
 import { reports, reportFor } from '../content/reports';
 import { experiments } from '../content/experiments';
@@ -17,11 +18,13 @@ const JournalPage = lazy(()=>import('./JournalPage'));
 const BackupPage = lazy(()=>import('./BackupPage'));
 const GoldPage = lazy(()=>import('./GoldPage'));
 const ReportsPage = lazy(()=>import('./ReportsPage'));
+const LibraryPage = lazy(()=>import('./LibraryPage'));
 
 export const navigation = [
   {link:'/',label:'学习工作台',icon:LayoutGrid},
   {link:'/graph',label:'知识图谱',icon:GitBranch},
   {link:'/lessons',label:'知识讲解',icon:BookOpen},
+  {link:'/library',label:'金融笔记',icon:Library},
   {link:'/experiments',label:'交互实验室',icon:FlaskConical},
   {link:'/history',label:'历史时光机',icon:History},
   {link:'/gold',label:'黄金历史回溯',icon:ChartSpline},
@@ -43,6 +46,7 @@ export function titleFor(route:string) {
   if (section==='history'&&id) return '2008 年全球金融危机';
   if (section==='gold'&&id) return '黄金 · '+(events.find(item=>item.date.startsWith(id))?.title??'历史回溯');
   if (section==='reports'&&id) return (reportFor(id)?.name??id)+' · 财报解读';
+  if (section==='library'&&id) return libraryTitle(id);
   return navigation.find(item=>item.link===route)?.label ?? '学习工作台';
 }
 function readRoute() {
@@ -57,6 +61,7 @@ const searchable = [
   ...lessons.map(lesson=>({name:lesson.title,sub:'深度讲解',path:'/lessons/'+lesson.id,terms:lesson.id+' '+lesson.hook})),
   ...experiments.map(item=>({name:item.title,sub:'交互实验',path:'/experiments/'+item.id,terms:item.question})),
   {name:'2008 年全球金融危机',sub:'历史案例',path:'/history/2008',terms:'雷曼 次贷 大衰退'},
+  ...libraryIndex,
 ];
 
 export function App() {
@@ -73,6 +78,7 @@ export function App() {
   const [,section,id] = route.split('/');
   const active=navigation.find(item=>item.link===(section?'/'+section:'/'));
   const studyRoute=section==='gold'||!!id&&(
+    (section==='library'&&!!byId(id))||
     (section==='reports'&&!!reportFor(id))||
     (section==='graph'&&!!conceptById[id])||
     (section==='lessons'&&!!lessonById[id])||
@@ -110,6 +116,7 @@ export function App() {
   const props={state,update,route,id};
   let page:ReactNode;
   switch(section){
+    case 'library':page=<LibraryPage key={route} {...props}/>;break;
     case 'gold':page=<GoldPage {...props}/>;break;
     case 'reports':page=<ReportsPage {...props}/>;break;
     case 'graph':page=<GraphPage {...props}/>;break;
@@ -124,7 +131,8 @@ export function App() {
   const results=[
     ...searchable,
     ...state.entries.map(entry=>({name:entry.versions.at(-1)!.statement,sub:'认知记录',path:'/journal/'+entry.id,terms:entry.versions.at(-1)!.rationale})),
-  ].filter(item=>normalized?(item.name+' '+item.terms).toLowerCase().includes(normalized):item.sub!=='导航').slice(0,12);
+  ].filter(item=>normalized?(item.name+' '+item.terms).toLowerCase().includes(normalized):item.sub!=='导航')
+    .sort((a,b)=>Number(b.name.toLowerCase().includes(normalized))-Number(a.name.toLowerCase().includes(normalized))).slice(0,12);
   const shortcut=/Mac/.test(navigator.platform)?'⌘ K':'Ctrl K';
   return <div className={'app '+(collapsed?'is-collapsed':'')}>
     {mobile&&<button aria-label="关闭侧栏" className="scrim" onClick={()=>setMobile(false)}/>}
